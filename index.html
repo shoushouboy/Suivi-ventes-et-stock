@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi des Ventes & Gestion de Stock</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --primary-hover: #2b5b84;
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --green: #16a34a;
+    --green-bg: #dcfce7;
+    --amber: #d97706;
+    --amber-bg: #fef3c7;
+    --red: #dc2626;
+    --red-bg: #fee2e2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Header & Navigation */
+  header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+    color: #fff;
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+  }
+
+  .header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand h1 { font-size: 1.25rem; font-weight: 700; }
+  .brand p { font-size: 0.82rem; opacity: 0.85; }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .tab-btn:hover { background: rgba(255, 255, 255, 0.24); }
+  .tab-btn.active { background: #fff; color: var(--primary); }
+
+  /* Layout */
+  main {
+    max-width: 1120px;
+    margin: 20px auto;
+    padding: 0 16px 40px;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 16px;
+    border-left: 4px solid var(--primary);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .kpi.green { border-left-color: var(--green); }
+  .kpi.amber { border-left-color: var(--amber); }
+  .kpi.red { border-left-color: var(--red); }
+
+  .kpi-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+  .kpi-value { font-size: 1.45rem; font-weight: 800; margin-top: 4px; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 18px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    margin-bottom: 18px;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .card-title { font-size: 1.05rem; font-weight: 700; color: var(--primary); }
+
+  /* Forms */
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--text);
+  }
+
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+
+  .summary-strip {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.9rem;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.08s;
+  }
+
+  .btn:active { transform: scale(0.99); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-whatsapp { background: #25D366; color: #fff; }
+  .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: var(--red-bg); color: var(--red); padding: 6px 10px; font-size: 0.8rem; }
+
+  .actions-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* Tables */
+  .table-wrap { width: 100%; overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  th {
+    background: #f8fafc;
+    color: var(--muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .badge-ok { background: var(--green-bg); color: var(--green); }
+  .badge-warn { background: var(--amber-bg); color: var(--amber); }
+  .badge-low { background: var(--red-bg); color: var(--red); }
+
+  .empty { text-align: center; color: var(--muted); padding: 20px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Suivi des Ventes & Stock</h1>
+      <p id="today-label">Espace de gestion</p>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-page="dashboard" onclick="showPage('dashboard')">Tableau de bord</button>
+      <button class="tab-btn" data-page="sales" onclick="showPage('sales')">Ventes</button>
+      <button class="tab-btn" data-page="stock" onclick="showPage('stock')">Stock</button>
+      <button class="tab-btn" data-page="export" onclick="showPage('export')">Export / Sauvegarde</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- TABLEAU DE BORD -->
+  <section id="page-dashboard" class="page active">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Chiffre d'affaires</div>
+        <div class="kpi-value" id="kpi-ca">0 F</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-label">Bénéfice net</div>
+        <div class="kpi-value" id="kpi-profit">0 F</div>
+      </div>
+      <div class="kpi amber">
+        <div class="kpi-label">Valeur du stock</div>
+        <div class="kpi-value" id="kpi-stock-value">0 F</div>
+      </div>
+      <div class="kpi red">
+        <div class="kpi-label">Alertes / Ruptures</div>
+        <div class="kpi-value" id="kpi-alerts">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Actions rapides</span>
+      </div>
+      <div class="actions-row">
+        <button class="btn btn-green" onclick="showPage('sales')">+ Enregistrer une vente</button>
+        <button class="btn btn-primary" onclick="showPage('stock')">+ Gérer le stock</button>
+        <button class="btn btn-whatsapp" onclick="sendWhatsAppReport()">Partager le bilan (WhatsApp)</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Articles en alerte ou rupture</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th class="num">Restant</th>
+                <th>État</th>
+              </tr>
+            </thead>
+            <tbody id="dash-alerts-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Dernières ventes</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th class="num">Qté</th>
+                <th class="num">Montant</th>
+              </tr>
+            </thead>
+            <tbody id="dash-sales-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENTES -->
+  <section id="page-sales" class="page">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Nouvelle vente</span>
+      </div>
+      <form onsubmit="handleSaleSubmit(event)">
+        <div class="form-row">
+          <div class="field">
+            <label for="sale-product">Produit</label>
+            <select id="sale-product" required onchange="updateSalePreview()"></select>
+          </div>
+          <div class="field">
+            <label for="sale-qty">Quantité vendue</label>
+            <input type="number" id="sale-qty" min="1" value="1" required oninput="updateSalePreview()">
+          </div>
+          <div class="field">
+            <label for="sale-payment">Mode de paiement</label>
+            <select id="sale-payment">
+              <option value="Espèces">Espèces</option>
+              <option value="Mobile Money">Mobile Money</option>
+              <option value="Mixx By Yas">Mixx By Yas</option>
+              <option value="Flooz">Flooz</option>
+              <option value="Crédit">Crédit client</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sale-note">Client / Note</label>
+            <input type="text" id="sale-note" placeholder="Optionnel">
+          </div>
+        </div>
+        <div class="summary-strip">
+          <span>Montant total : <strong id="preview-total">0 F</strong></span>
+          <span>Stock disponible : <strong id="preview-stock">-</strong></span>
+        </div>
+        <button type="submit" class="btn btn-green">Valider la vente</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Historique des ventes</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Heure</th>
+              <th>Produit</th>
+              <th class="num">Qté</th>
+              <th class="num">Prix Unit.</th>
+              <th class="num">Total</th>
+              <th class="num">Bénéfice</th>
+              <th>Paiement</th>
+              <th>Note</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="sales-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- STOCK -->
+  <section id="page-stock" class="page">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Ajouter un produit</span>
+        </div>
+        <form onsubmit="handleAddProduct(event)">
+          <div class="form-row">
+            <div class="field">
+              <label for="prod-name">Nom du produit</label>
+              <input type="text" id="prod-name" placeholder="Ex: Cahier 200p" required>
+            </div>
+            <div class="field">
+              <label for="prod-buy">Prix d'achat (F)</label>
+              <input type="number" id="prod-buy" min="0" placeholder="1000" required>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="prod-sell">Prix de vente (F)</label>
+              <input type="number" id="prod-sell" min="0" placeholder="1500" required>
+            </div>
+            <div class="field">
+              <label for="prod-stock">Stock initial</label>
+              <input type="number" id="prod-stock" min="0" value="10" required>
+            </div>
+            <div class="field">
+              <label for="prod-alert">Seuil d'alerte</label>
+              <input type="number" id="prod-alert" min="0" value="3" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">Ajouter au catalogue</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Réapprovisionner un article</span>
+        </div>
+        <form onsubmit="handleRestock(event)">
+          <div class="form-row">
+            <div class="field">
+              <label for="restock-product">Produit</label>
+              <select id="restock-product" required></select>
+            </div>
+            <div class="field">
+              <label for="restock-qty">Quantité reçue (+)</label>
+              <input type="number" id="restock-qty" min="1" placeholder="Ex: 20" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-outline">Mettre à jour le stock</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Inventaire complet</span>
+        <input type="text" id="stock-filter" placeholder="Rechercher un produit..." oninput="renderStock()" style="max-width:240px; padding:8px 12px; border:1px solid var(--border); border-radius:8px;">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Produit</th>
+              <th class="num">Prix Achat</th>
+              <th class="num">Prix Vente</th>
+              <th class="num">Stock</th>
+              <th class="num">Seuil</th>
+              <th class="num">Valeur Stock</th>
+              <th>État</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="stock-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPORT & SAUVEGARDE -->
+  <section id="page-export" class="page">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Exporter vers Excel (CSV)</span>
+      </div>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:14px;">
+        Téléchargez les données de ventes ou de stock pour les ouvrir dans Microsoft Excel ou Google Sheets.
+      </p>
+      <div class="actions-row">
+        <button class="btn btn-primary" onclick="exportCSV('sales')">Télécharger Ventes (.csv)</button>
+        <button class="btn btn-primary" onclick="exportCSV('stock')">Télécharger Stock (.csv)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Sauvegarde et restauration JSON</span>
+      </div>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:14px;">
+        Vos données sont enregistrées automatiquement dans le navigateur (<code>localStorage</code>). Exportez un fichier JSON pour garder une copie de sécurité.
+      </p>
+      <div class="actions-row" style="margin-bottom:16px;">
+        <button class="btn btn-outline" onclick="exportJSON()">Exporter sauvegarde (.json)</button>
+        <label class="btn btn-outline" style="cursor:pointer;">
+          Importer sauvegarde (.json)
+          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)">
+        </label>
+      </div>
+      <button class="btn btn-danger" onclick="clearAll()">Réinitialiser toutes les données</button>
+    </div>
+  </section>
+</main>
+
+<script>
+  const DB_KEY = 'site_ventes_stock_data_v1';
+
+  let data = {
+    products: [
+      { id: '1', name: 'Produit Exemple A', buy: 3000, sell: 4500, stock: 15, alert: 3 },
+      { id: '2', name: 'Produit Exemple B', buy: 1500, sell: 2500, stock: 2, alert: 4 }
+    ],
+    sales: []
+  };
+
+  function loadData() {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.products) && Array.isArray(parsed.sales)) {
+          data = parsed;
+        }
+      } catch (err) {
+        console.error('Erreur lecture localStorage:', err);
+      }
+    }
+  }
+
+  function saveData() {
+    localStorage.setItem(DB_KEY, JSON.stringify(data));
+    renderAll();
+  }
+
+  function formatMoney(val) {
+    return Number(val || 0).toLocaleString('fr-FR') + ' F';
+  }
+
+  function showPage(pageName) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + pageName).classList.add('active');
+    document.querySelector(`.tab-btn[data-page="${pageName}"]`).classList.add('active');
+    if (pageName === 'sales') updateSalePreview();
+  }
+
+  function handleAddProduct(e) {
+    e.preventDefault();
+    const name = document.getElementById('prod-name').value.trim();
+    const buy = Number(document.getElementById('prod-buy').value) || 0;
+    const sell = Number(document.getElementById('prod-sell').value) || 0;
+    const stock = Number(document.getElementById('prod-stock').value) || 0;
+    const alert = Number(document.getElementById('prod-alert').value) || 0;
+    if (!name) return;
+
+    data.products.push({ id: String(Date.now()), name, buy, sell, stock, alert });
+    e.target.reset();
+    document.getElementById('prod-stock').value = 10;
+    document.getElementById('prod-alert').value = 3;
+    saveData();
+  }
+
+  function handleRestock(e) {
+    e.preventDefault();
+    const id = document.getElementById('restock-product').value;
+    const qty = Number(document.getElementById('restock-qty').value) || 0;
+    const prod = data.products.find(p => p.id === id);
+    if (!prod || qty <= 0) return;
+
+    prod.stock += qty;
+    document.getElementById('restock-qty').value = '';
+    saveData();
+  }
+
+  function deleteProduct(id) {
+    if (!confirm('Supprimer ce produit ?')) return;
+    data.products = data.products.filter(p => p.id !== id);
+    saveData();
+  }
+
+  function updateSalePreview() {
+    const id = document.getElementById('sale-product').value;
+    const qty = Number(document.getElementById('sale-qty').value) || 0;
+    const prod = data.products.find(p => p.id === id);
+    if (!prod) {
+      document.getElementById('preview-total').textContent = '0 F';
+      document.getElementById('preview-stock').textContent = '-';
+      return;
+    }
+    document.getElementById('preview-total').textContent = formatMoney(prod.sell * qty);
+    document.getElementById('preview-stock').textContent = prod.stock + ' unité(s)';
+  }
+
+  function handleSaleSubmit(e) {
+    e.preventDefault();
+    const id = document.getElementById('sale-product').value;
+    const qty = Number(document.getElementById('sale-qty').value) || 0;
+    const payment = document.getElementById('sale-payment').value;
+    const note = document.getElementById('sale-note').value.trim();
+
+    const prod = data.products.find(p => p.id === id);
+    if (!prod) {
+      alert('Ajoutez d’abord un produit dans l’onglet Stock.');
+      return;
+    }
+    if (qty <= 0) return;
+    if (prod.stock < qty) {
+      if (!confirm(`Stock actuel insuffisant (${prod.stock}). Enregistrer quand même ?`)) return;
+    }
+
+    prod.stock = Math.max(0, prod.stock - qty);
+    const total = prod.sell * qty;
+    const profit = (prod.sell - prod.buy) * qty;
+    const now = new Date();
+
+    data.sales.unshift({
+      id: String(Date.now()),
+      date: now.toLocaleDateString('fr-FR'),
+      time: now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      productId: prod.id,
+      productName: prod.name,
+      qty,
+      unitPrice: prod.sell,
+      total,
+      profit,
+      payment,
+      note
+    });
+
+    document.getElementById('sale-qty').value = 1;
+    document.getElementById('sale-note').value = '';
+    saveData();
+    updateSalePreview();
+  }
+
+  function cancelSale(id) {
+    const sale = data.sales.find(s => s.id === id);
+    if (!sale) return;
+    if (!confirm('Annuler cette vente et réintégrer la quantité au stock ?')) return;
+    const prod = data.products.find(p => p.id === sale.productId);
+    if (prod) prod.stock += sale.qty;
+    data.sales = data.sales.filter(s => s.id !== id);
+    saveData();
+  }
+
+  function populateSelects() {
+    const options = data.products.length
+      ? data.products.map(p => `<option value="${p.id}">${p.name} — ${formatMoney(p.sell)} (Stock: ${p.stock})</option>`).join('')
+      : '<option value="">Aucun produit disponible</option>';
+    document.getElementById('sale-product').innerHTML = options;
+    document.getElementById('restock-product').innerHTML = options;
+  }
+
+  function renderDashboard() {
+    const ca = data.sales.reduce((sum, s) => sum + s.total, 0);
+    const profit = data.sales.reduce((sum, s) => sum + s.profit, 0);
+    const stockVal = data.products.reduce((sum, p) => sum + (p.stock * p.buy), 0);
+    const lowStock = data.products.filter(p => p.stock <= p.alert);
+
+    document.getElementById('kpi-ca').textContent = formatMoney(ca);
+    document.getElementById('kpi-profit').textContent = formatMoney(profit);
+    document.getElementById('kpi-stock-value').textContent = formatMoney(stockVal);
+    document.getElementById('kpi-alerts').textContent = lowStock.length;
+
+    const alertsBody = document.getElementById('dash-alerts-body');
+    if (!lowStock.length) {
+      alertsBody.innerHTML = '<tr><td colspan="3" class="empty">Aucun produit en alerte.</td></tr>';
+    } else {
+      alertsBody.innerHTML = lowStock.map(p => {
+        const isOut = p.stock <= 0;
+        return `
+          <tr>
+            <td>${p.name}</td>
+            <td class="num">${p.stock}</td>
+            <td><span class="badge ${isOut ? 'badge-low' : 'badge-warn'}">${isOut ? 'Rupture' : 'Alerte'}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    const salesBody = document.getElementById('dash-sales-body');
+    const recent = data.sales.slice(0, 5);
+    if (!recent.length) {
+      salesBody.innerHTML = '<tr><td colspan="3" class="empty">Aucune vente enregistrée.</td></tr>';
+    } else {
+      salesBody.innerHTML = recent.map(s => `
+        <tr>
+          <td>${s.productName}</td>
+          <td class="num">${s.qty}</td>
+          <td class="num">${formatMoney(s.total)}</td>
+        </tr>
+      `).join('');
+    }
+  }
+
+  function renderSales() {
+    const body = document.getElementById('sales-table-body');
+    if (!data.sales.length) {
+      body.innerHTML = '<tr><td colspan="9" class="empty">Aucune vente pour le moment.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = data.sales.map(s => `
+      <tr>
+        <td>${s.date} ${s.time}</td>
+        <td>${s.productName}</td>
+        <td class="num">${s.qty}</td>
+        <td class="num">${formatMoney(s.unitPrice)}</td>
+        <td class="num"><strong>${formatMoney(s.total)}</strong></td>
+        <td class="num" style="color:var(--green); font-weight:700;">+${formatMoney(s.profit)}</td>
+        <td>${s.payment}</td>
+        <td>${s.note || '-'}</td>
+        <td><button class="btn btn-danger" onclick="cancelSale('${s.id}')">Annuler</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function renderStock() {
+    const query = (document.getElementById('stock-filter').value || '').toLowerCase();
+    const list = data.products.filter(p => p.name.toLowerCase().includes(query));
+    const body = document.getElementById('stock-table-body');
+
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="8" class="empty">Aucun produit trouvé.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = list.map(p => {
+      let badge = '<span class="badge badge-ok">OK</span>';
+      if (p.stock <= 0) badge = '<span class="badge badge-low">Rupture</span>';
+      else if (p.stock <= p.alert) badge = '<span class="badge badge-warn">Alerte</span>';
+
+      return `
+        <tr>
+          <td><strong>${p.name}</strong></td>
+          <td class="num">${formatMoney(p.buy)}</td>
+          <td class="num">${formatMoney(p.sell)}</td>
+          <td class="num"><strong>${p.stock}</strong></td>
+          <td class="num">${p.alert}</td>
+          <td class="num">${formatMoney(p.stock * p.buy)}</td>
+          <td>${badge}</td>
+          <td><button class="btn btn-danger" onclick="deleteProduct('${p.id}')">Supprimer</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function sendWhatsAppReport() {
+    const today = new Date().toLocaleDateString('fr-FR');
+    const daySales = data.sales.filter(s => s.date === today);
+    const dayCA = daySales.reduce((acc, s) => acc + s.total, 0);
+    const dayProfit = daySales.reduce((acc, s) => acc + s.profit, 0);
+    const alerts = data.products.filter(p => p.stock <= p.alert).map(p => `- ${p.name} (${p.stock})`).join('\n');
+
+    let text = `*BILAN DU ${today}*\n`
+             + `• Ventes : ${daySales.length}\n`
+             + `• Chiffre d'affaires : ${formatMoney(dayCA)}\n`
+             + `• Bénéfice net : ${formatMoney(dayProfit)}\n`;
+    if (alerts) {
+      text += `\n*Alertes stock :*\n${alerts}`;
+    }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  }
+
+  function exportCSV(type) {
+    let csv = '';
+    let filename = '';
+    if (type === 'sales') {
+      csv = 'Date;Heure;Produit;Quantite;Prix Unitaire;Total;Benefice;Paiement;Note\n';
+      data.sales.forEach(s => {
+        csv += `"${s.date}";"${s.time}";"${s.productName}";${s.qty};${s.unitPrice};${s.total};${s.profit};"${s.payment}";"${s.note || ''}"\n`;
+      });
+      filename = 'ventes.csv';
+    } else {
+      csv = 'Produit;Prix Achat;Prix Vente;Stock;Seuil Alerte;Valeur Stock\n';
+      data.products.forEach(p => {
+        csv += `"${p.name}";${p.buy};${p.sell};${p.stock};${p.alert};${p.stock * p.buy}\n`;
+      });
+      filename = 'stock.csv';
+    }
+    const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'sauvegarde-ventes-stock.json';
+    a.click();
+  }
+
+  function importJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const imported = JSON.parse(evt.target.result);
+        if (Array.isArray(imported.products) && Array.isArray(imported.sales)) {
+          data = imported;
+          saveData();
+          alert('Sauvegarde importée avec succès.');
+        } else {
+          alert('Format de fichier invalide.');
+        }
+      } catch (err) {
+        alert('Impossible de lire le fichier.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearAll() {
+    if (!confirm('Effacer toutes les ventes et tous les produits ?')) return;
+    data = { products: [], sales: [] };
+    saveData();
+  }
+
+  function renderAll() {
+    populateSelects();
+    renderDashboard();
+    renderSales();
+    renderStock();
+    updateSalePreview();
+  }
+
+  document.getElementById('today-label').textContent = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  });
+
+  loadData();
+  renderAll();
+</script>
+</body>
+</html>
